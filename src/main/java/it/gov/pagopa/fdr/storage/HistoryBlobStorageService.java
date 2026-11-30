@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.jboss.logging.Logger;
+import io.smallrye.common.annotation.Identifier;
+
 
 @ApplicationScoped
 public class HistoryBlobStorageService {
@@ -42,6 +44,7 @@ public class HistoryBlobStorageService {
   private final Logger log;
   @Inject
   public HistoryBlobStorageService(
+      @Identifier("historyBlobContainerClient")
       BlobContainerClient blobContainerClient, FileUtil fileUtil,  Logger log) {
     this.blobContainerClient = blobContainerClient;
     this.fileUtil = fileUtil;
