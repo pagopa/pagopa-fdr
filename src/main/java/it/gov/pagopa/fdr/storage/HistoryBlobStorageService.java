@@ -82,24 +82,40 @@ public class HistoryBlobStorageService {
       boolean permitsElaborationForQI,
       BinaryData jsonFile) {
 
-    BlobClient blobClient =
-        blobContainerClient.getBlobClient(fileName);
+      BlobClient blobClient =
+          blobContainerClient.getBlobClient(fileName);
 
-    Map<String, String> metadata = new HashMap<>();
-    metadata.put("elaborate", Boolean.toString(permitsElaborationForQI));
-    metadata.put("sessionId", UUID.randomUUID().toString());
-    metadata.put("insertedTimestamp", fdrEntity.getPublished().toString());
-    metadata.put("serviceIdentifier", AppConstant.SERVICE_IDENTIFIER);
+      Map<String, String> metadata = new HashMap<>();
+      metadata.put("elaborate", Boolean.toString(permitsElaborationForQI));
+      metadata.put("sessionId", UUID.randomUUID().toString());
+      metadata.put("insertedTimestamp", fdrEntity.getPublished().toString());
+      metadata.put("serviceIdentifier", AppConstant.SERVICE_IDENTIFIER);
 
-    BlobParallelUploadOptions options =
-        new BlobParallelUploadOptions(jsonFile)
-            .setMetadata(metadata);
+      BlobParallelUploadOptions options =
+          new BlobParallelUploadOptions(jsonFile)
+              .setMetadata(metadata);
 
-    if(permitsElaborationForQI) {
-      options.setTags(initialTags());
-    }
+      if(permitsElaborationForQI) {
+        options.setTags(initialTags());
+      }
+      try {
+        blobClient.uploadWithResponse(options, null, Context.NONE);
+        log.infof(
+            "FDR3 blob uploaded successfully: fileName=%s, sessionId=%s, elaborate=%s, tags=%s",
+            fileName,
+            metadata.get("sessionId"),
+            permitsElaborationForQI,
+            options.getTags());
+      } catch (RuntimeException e) {
+        log.errorf(
+            e,
+            "FDR3 blob upload failed: fileName=%s, sessionId=%s, elaborate=%s",
+            fileName,
+            metadata.get("sessionId"),
+            permitsElaborationForQI);
 
-    blobClient.uploadWithResponse(options, null, Context.NONE);
+        throw e;
+      }
   }
 
   private void isJsonValid(String jsonString, String jsonSchema)
