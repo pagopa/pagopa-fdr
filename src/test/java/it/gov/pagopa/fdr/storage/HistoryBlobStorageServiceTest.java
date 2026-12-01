@@ -42,11 +42,13 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import static org.mockito.Mockito.mock;
+import io.smallrye.common.annotation.Identifier;
 
 @QuarkusTest
 class HistoryBlobStorageServiceTest {
 
   @InjectMock
+  @Identifier("historyBlobContainerClient")
   BlobContainerClient blobContainerClient;
 
   @Inject HistoryBlobStorageService historyBlobStorageService;
