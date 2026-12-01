@@ -23,17 +23,6 @@ public class BlobClientProducer {
 
   @Produces
   @ApplicationScoped
-  public BlobContainerAsyncClient createBlobContainerAsyncClient() {
-
-    BlobServiceAsyncClient blobServiceClient =
-        new BlobServiceClientBuilder()
-            .connectionString(blobHistoryConnectionStr)
-            .buildAsyncClient();
-    return blobServiceClient.getBlobContainerAsyncClient(blobHistoryContainerName);
-  }
-
-  @Produces
-  @ApplicationScoped
   public BlobContainerClient createBlobContainerClient() {
 
     BlobServiceClient blobServiceClient =
