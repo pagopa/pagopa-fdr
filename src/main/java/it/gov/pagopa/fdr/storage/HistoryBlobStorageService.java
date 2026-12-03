@@ -39,6 +39,11 @@ import io.smallrye.common.annotation.Identifier;
 @ApplicationScoped
 public class HistoryBlobStorageService {
 
+  private static final String elaborate = "elaborate";
+  private static final String sessionId = "sessionId";
+  private static final String insertedTimestamp = "insertedTimestamp";
+  private static final String serviceIdentifier = "serviceIdentifier";
+
   private final BlobContainerClient blobContainerClient;
   private final FileUtil fileUtil;
   private final Logger log;
@@ -89,10 +94,10 @@ public class HistoryBlobStorageService {
           blobContainerClient.getBlobClient(fileName);
 
       Map<String, String> metadata = new HashMap<>();
-      metadata.put("elaborate", Boolean.toString(permitsElaborationForQI));
-      metadata.put("sessionId", UUID.randomUUID().toString());
-      metadata.put("insertedTimestamp", fdrEntity.getPublished().toString());
-      metadata.put("serviceIdentifier", AppConstant.SERVICE_IDENTIFIER);
+      metadata.put(elaborate, Boolean.toString(permitsElaborationForQI));
+      metadata.put(sessionId, UUID.randomUUID().toString());
+      metadata.put(insertedTimestamp, fdrEntity.getPublished().toString());
+      metadata.put(serviceIdentifier, AppConstant.SERVICE_IDENTIFIER);
 
       BlobParallelUploadOptions options =
           new BlobParallelUploadOptions(jsonFile)
@@ -106,7 +111,7 @@ public class HistoryBlobStorageService {
         log.infof(
             "FDR3 blob uploaded successfully: fileName=%s, sessionId=%s, elaborate=%s, tags=%s",
             fileName,
-            metadata.get("sessionId"),
+            metadata.get(sessionId),
             permitsElaborationForQI,
             options.getTags());
       } catch (RuntimeException e) {
@@ -114,7 +119,7 @@ public class HistoryBlobStorageService {
             e,
             "FDR3 blob upload failed: fileName=%s, sessionId=%s, elaborate=%s",
             fileName,
-            metadata.get("sessionId"),
+            metadata.get(sessionId),
             permitsElaborationForQI);
 
         throw e;

@@ -3,7 +3,6 @@ package it.gov.pagopa.fdr.schedule;
 import static it.gov.pagopa.fdr.test.util.AppConstantTestHelper.FLOW_DATE;
 import static it.gov.pagopa.fdr.test.util.TestUtil.validFlowToHistory;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -20,6 +19,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @QuarkusTest
 class HistoryCronTest {
@@ -98,9 +100,7 @@ class HistoryCronTest {
         .when(historyBlobStorageService)
         .saveJsonFile(any(), any(FlowToHistoryEntity.class));
 
-    assertThrows(
-        RuntimeException.class,
-        () -> historyCron.execute());
+    assertDoesNotThrow(() -> historyCron.execute());
 
     verify(historyBlobStorageService)
         .saveJsonFile(any(), any(FlowToHistoryEntity.class));
@@ -139,11 +139,11 @@ class HistoryCronTest {
         .when(historyBlobStorageService)
         .saveJsonFile(any(), any(FlowToHistoryEntity.class));
 
-    assertThrows(
-        RuntimeException.class,
-        () -> historyCron.execute());
+    assertDoesNotThrow(() -> historyCron.execute());
 
     assertEquals(1, entity.getRetries());
+    assertNull(entity.getLockUntil());
+    assertNotNull(entity.getLastExecution());
 
     verify(flowToHistoryRepository, never())
         .deleteById(anyLong());
@@ -179,11 +179,11 @@ class HistoryCronTest {
         .when(historyBlobStorageService)
         .saveJsonFile(any(), any(FlowToHistoryEntity.class));
 
-    assertThrows(
-        RuntimeException.class,
-        () -> historyCron.execute());
+    assertDoesNotThrow(() -> historyCron.execute());
 
     assertEquals(maxRetries, entity.getRetries());
+    assertNull(entity.getLockUntil());
+    assertNotNull(entity.getLastExecution());
 
     verify(historyBlobStorageService)
         .saveJsonFile(any(), any(FlowToHistoryEntity.class));
@@ -192,5 +192,62 @@ class HistoryCronTest {
         .deleteById(anyLong());
   }
 
+  @Test
+  void execute_uploadFailure_shouldContinueProcessingNextFlow()
+      throws IOException {
 
+    String firstFlowName = TestUtil.getDynamicFlowName();
+    String secondFlowName = TestUtil.getDynamicFlowName();
+
+    FlowToHistoryEntity firstEntity =
+        validFlowToHistory(firstFlowName);
+
+    FlowToHistoryEntity secondEntity =
+        validFlowToHistory(secondFlowName);
+
+    firstEntity.setRetries(0);
+
+    @SuppressWarnings("unchecked")
+    PanacheQuery<FlowToHistoryEntity> flowToHistory =
+        mock(PanacheQuery.class);
+
+    when(flowToHistory.list())
+        .thenReturn(List.of(firstEntity, secondEntity));
+
+    TestUtil.pspSunnyDay(firstFlowName, FLOW_DATE);
+    TestUtil.pspSunnyDay(secondFlowName, FLOW_DATE);
+
+    when(flowToHistoryRepository.findTopNEntitiesOrderByCreated(
+        anyInt(), anyInt()))
+        .thenReturn(flowToHistory);
+
+    doNothing()
+        .when(flowToHistoryRepository)
+        .persist(any(FlowToHistoryEntity.class));
+
+    doThrow(new RuntimeException("Azure Blob upload failed"))
+        .when(historyBlobStorageService)
+        .saveJsonFile(any(), same(firstEntity));
+
+    assertDoesNotThrow(() -> historyCron.execute());
+
+    InOrder inOrder =
+        inOrder(historyBlobStorageService, flowToHistoryRepository);
+
+    inOrder.verify(historyBlobStorageService)
+        .saveJsonFile(any(), same(firstEntity));
+
+    inOrder.verify(historyBlobStorageService)
+        .saveJsonFile(any(), same(secondEntity));
+
+    inOrder.verify(flowToHistoryRepository)
+        .deleteById(secondEntity.getId());
+
+    verify(flowToHistoryRepository, times(1))
+        .deleteById(anyLong());
+
+    assertEquals(1, firstEntity.getRetries());
+    assertNull(firstEntity.getLockUntil());
+    assertNotNull(firstEntity.getLastExecution());
+  }
 }
