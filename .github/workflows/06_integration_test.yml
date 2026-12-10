@@ -60,7 +60,7 @@ jobs:
     steps:
       - name: Run TAS
         id: tas
-        uses: pagopa/pagopa-platform-integration-test/.github/actions/tas-integration-tests@main
+        uses: pagopa/pagopa-platform-integration-test/.github/actions/tas-integration-tests@b4d7431c49893b786f5d5cc15035291cf32f99a7 # main
         with:
           test_type: integration
           suite: fdr3
