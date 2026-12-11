@@ -3,6 +3,7 @@ package it.gov.pagopa.fdr.schedule;
 import static it.gov.pagopa.fdr.test.util.AppConstantTestHelper.FLOW_DATE;
 import static it.gov.pagopa.fdr.test.util.TestUtil.validFlowToHistory;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -197,8 +198,13 @@ class HistoryCronTest {
       throws IOException {
 
     String firstFlowName = TestUtil.getDynamicFlowName();
-    String secondFlowName = TestUtil.getDynamicFlowName();
+    String secondFlowName;
 
+    do {
+      secondFlowName = TestUtil.getDynamicFlowName();
+    } while (firstFlowName.equals(secondFlowName));
+
+    assertNotEquals(firstFlowName, secondFlowName);
     FlowToHistoryEntity firstEntity =
         validFlowToHistory(firstFlowName);
 
