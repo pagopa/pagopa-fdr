@@ -105,23 +105,27 @@ public class HistoryCron {
     try {
       handleFlow(flow);
     } catch (Exception e) {
-      try {
-        updateFlowToHistory(flow);
+      handleFlowError(flow, e);
+    }
+  }
 
-        if (flow.getRetries() >= maxRetries) {
-          log.errorf(
-              new ScheduleException("MAX RETRIES REACHED: " + maxRetries, e),
-              "Error processing flow [%s].",
-              flow.getName());
-        } else {
-          log.errorf(e, "Error processing flow [%s].", flow.getName());
-        }
-      } catch (Exception updateException) {
+  private void handleFlowError(FlowToHistoryEntity flow, Exception e) {
+    try {
+      updateFlowToHistory(flow);
+
+      if (flow.getRetries() >= maxRetries) {
         log.errorf(
-            updateException,
-            "Error updating retries for flow [%s].",
+            new ScheduleException("MAX RETRIES REACHED: " + maxRetries, e),
+            "Error processing flow [%s].",
             flow.getName());
+      } else {
+        log.errorf(e, "Error processing flow [%s].", flow.getName());
       }
+    } catch (Exception updateException) {
+      log.errorf(
+          updateException,
+          "Error updating retries for flow [%s].",
+          flow.getName());
     }
   }
 
