@@ -7,10 +7,8 @@ import io.quarkus.scheduler.Scheduled;
 import it.gov.pagopa.fdr.repository.FlowRepository;
 import it.gov.pagopa.fdr.repository.FlowToHistoryRepository;
 import it.gov.pagopa.fdr.repository.PaymentFullViewRepository;
-import it.gov.pagopa.fdr.repository.PaymentRepository;
 import it.gov.pagopa.fdr.repository.entity.FlowEntity;
 import it.gov.pagopa.fdr.repository.entity.FlowToHistoryEntity;
-import it.gov.pagopa.fdr.repository.entity.PaymentEntity;
 import it.gov.pagopa.fdr.repository.entity.PaymentFullViewEntity;
 import it.gov.pagopa.fdr.storage.HistoryBlobStorageService;
 import it.gov.pagopa.fdr.storage.middleware.FlowBlobMapper;
@@ -92,27 +90,7 @@ public class HistoryCron {
       for (FlowToHistoryEntity flow : flows) {
         log.debugf("Starting handleFlow. Name [%s].", flow.getName());
 
-        try {
-          handleFlow(flow);
-        } catch (Exception e) {
-          try {
-            updateFlowToHistory(flow);
-
-            if (flow.getRetries() >= maxRetries) {
-              log.errorf(
-                  new ScheduleException("MAX RETRIES REACHED: " + maxRetries, e),
-                  "Error processing flow [%s].",
-                  flow.getName());
-            } else {
-              log.errorf(e, "Error processing flow [%s].", flow.getName());
-            }
-          } catch (Exception updateException) {
-            log.errorf(
-                updateException,
-                "Error updating retries for flow [%s].",
-                flow.getName());
-          }
-        }
+        processFlow(flow);
       }
     } catch (Exception e) {
       throw new AppException(e, AppErrorCodeMessageEnum.ERROR);
@@ -120,6 +98,30 @@ public class HistoryCron {
       log.infof(
           "Ended execution of historicization job. Elapsed time [%d] ms.",
           System.currentTimeMillis() - startTime);
+    }
+  }
+
+  private void processFlow(FlowToHistoryEntity flow) {
+    try {
+      handleFlow(flow);
+    } catch (Exception e) {
+      try {
+        updateFlowToHistory(flow);
+
+        if (flow.getRetries() >= maxRetries) {
+          log.errorf(
+              new ScheduleException("MAX RETRIES REACHED: " + maxRetries, e),
+              "Error processing flow [%s].",
+              flow.getName());
+        } else {
+          log.errorf(e, "Error processing flow [%s].", flow.getName());
+        }
+      } catch (Exception updateException) {
+        log.errorf(
+            updateException,
+            "Error updating retries for flow [%s].",
+            flow.getName());
+      }
     }
   }
 
