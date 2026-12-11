@@ -39,10 +39,10 @@ import io.smallrye.common.annotation.Identifier;
 @ApplicationScoped
 public class HistoryBlobStorageService {
 
-  private static final String elaborate = "elaborate";
-  private static final String sessionId = "sessionId";
-  private static final String insertedTimestamp = "insertedTimestamp";
-  private static final String serviceIdentifier = "serviceIdentifier";
+  private static final String ELABORATE = "elaborate";
+  private static final String SESSION_ID = "sessionId";
+  private static final String INSERTED_TIMESTAMP = "insertedTimestamp";
+  private static final String SERVICE_IDENTIFIER = "serviceIdentifier";
 
   private final BlobContainerClient blobContainerClient;
   private final FileUtil fileUtil;
@@ -94,10 +94,10 @@ public class HistoryBlobStorageService {
           blobContainerClient.getBlobClient(fileName);
 
       Map<String, String> metadata = new HashMap<>();
-      metadata.put(elaborate, Boolean.toString(permitsElaborationForQI));
-      metadata.put(sessionId, UUID.randomUUID().toString());
-      metadata.put(insertedTimestamp, fdrEntity.getPublished().toString());
-      metadata.put(serviceIdentifier, AppConstant.SERVICE_IDENTIFIER);
+      metadata.put(ELABORATE, Boolean.toString(permitsElaborationForQI));
+      metadata.put(SESSION_ID, UUID.randomUUID().toString());
+      metadata.put(INSERTED_TIMESTAMP, fdrEntity.getPublished().toString());
+      metadata.put(SERVICE_IDENTIFIER, AppConstant.SERVICE_IDENTIFIER);
 
       BlobParallelUploadOptions options =
           new BlobParallelUploadOptions(jsonFile)
@@ -111,7 +111,7 @@ public class HistoryBlobStorageService {
         log.infof(
             "FDR3 blob uploaded successfully: fileName=%s, sessionId=%s, elaborate=%s, tags=%s",
             fileName,
-            metadata.get(sessionId),
+            metadata.get(SESSION_ID),
             permitsElaborationForQI,
             options.getTags());
       } catch (RuntimeException e) {
@@ -119,7 +119,7 @@ public class HistoryBlobStorageService {
             e,
             "FDR3 blob upload failed: fileName=%s, sessionId=%s, elaborate=%s",
             fileName,
-            metadata.get(sessionId),
+            metadata.get(SESSION_ID),
             permitsElaborationForQI);
 
         throw e;
