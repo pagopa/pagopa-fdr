@@ -7,10 +7,8 @@ import io.quarkus.scheduler.Scheduled;
 import it.gov.pagopa.fdr.repository.FlowRepository;
 import it.gov.pagopa.fdr.repository.FlowToHistoryRepository;
 import it.gov.pagopa.fdr.repository.PaymentFullViewRepository;
-import it.gov.pagopa.fdr.repository.PaymentRepository;
 import it.gov.pagopa.fdr.repository.entity.FlowEntity;
 import it.gov.pagopa.fdr.repository.entity.FlowToHistoryEntity;
-import it.gov.pagopa.fdr.repository.entity.PaymentEntity;
 import it.gov.pagopa.fdr.repository.entity.PaymentFullViewEntity;
 import it.gov.pagopa.fdr.storage.HistoryBlobStorageService;
 import it.gov.pagopa.fdr.storage.middleware.FlowBlobMapper;
@@ -91,7 +89,8 @@ public class HistoryCron {
       log.debugf("Found execution of historicization job. Analyzing [%s] elements.", flows.size());
       for (FlowToHistoryEntity flow : flows) {
         log.debugf("Starting handleFlow. Name [%s].", flow.getName());
-        handleFlow(flow);
+
+        processFlow(flow);
       }
     } catch (Exception e) {
       throw new AppException(e, AppErrorCodeMessageEnum.ERROR);
@@ -99,6 +98,34 @@ public class HistoryCron {
       log.infof(
           "Ended execution of historicization job. Elapsed time [%d] ms.",
           System.currentTimeMillis() - startTime);
+    }
+  }
+
+  private void processFlow(FlowToHistoryEntity flow) {
+    try {
+      handleFlow(flow);
+    } catch (Exception e) {
+      handleFlowError(flow, e);
+    }
+  }
+
+  private void handleFlowError(FlowToHistoryEntity flow, Exception e) {
+    try {
+      updateFlowToHistory(flow);
+
+      if (flow.getRetries() >= maxRetries) {
+        log.errorf(
+            new ScheduleException("MAX RETRIES REACHED: " + maxRetries, e),
+            "Error processing flow [%s].",
+            flow.getName());
+      } else {
+        log.errorf(e, "Error processing flow [%s].", flow.getName());
+      }
+    } catch (Exception updateException) {
+      log.errorf(
+          updateException,
+          "Error updating retries for flow [%s].",
+          flow.getName());
     }
   }
 
@@ -138,10 +165,10 @@ public class HistoryCron {
    *
    * @param flowToHistory the flow to process
    */
-  @Transactional
+  @Transactional(rollbackOn = Exception.class)
   public void handleFlow(FlowToHistoryEntity flowToHistory)
       throws ValidationException, IOException {
-    try {
+
       long startTime = System.currentTimeMillis();
       FlowEntity flow =
           flowRepository
@@ -164,17 +191,10 @@ public class HistoryCron {
               "Ended execution of handleFlow. Flow name [%s] Elapsed time [%d] ms.",
               flow.name,
               System.currentTimeMillis() - startTime);
-
-    } catch (Exception e) {
-      updateFlowToHistory(flowToHistory);
-      if (flowToHistory.getRetries() >= maxRetries) {
-        throw new ScheduleException("MAX RETRIES REACHED: " + maxRetries, e);
-      }
-      throw e;
-    }
   }
 
-  private void updateFlowToHistory(FlowToHistoryEntity flowToHistory) {
+  @Transactional(Transactional.TxType.REQUIRES_NEW)
+  public  void updateFlowToHistory(FlowToHistoryEntity flowToHistory) {
     flowToHistory.setLastExecution(Instant.now());
     flowToHistory.setRetries(flowToHistory.getRetries() + 1);
     flowToHistory.setLockUntil(null);
