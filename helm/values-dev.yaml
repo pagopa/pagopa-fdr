@@ -64,7 +64,7 @@ microservice-chart: &microservice-chart
     enable: false
   envConfig: &envConfig
     APP_ENVIRONMENT: "dev"
-    OTEL_ENDPOINT: "http://otel-collector.elastic-system.svc.cluster.local:4317"
+    OTEL_ENDPOINT: "http://otel-scalable-lb-collector.otel.svc.cluster.local:4317"
     OTEL_TRACES_SAMPLER: "traceidratio"
     OTEL_TRACES_SAMPLER_ARG: "0.5"
     QUARKUS_OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=dev"
